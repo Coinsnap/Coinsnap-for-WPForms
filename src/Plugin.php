@@ -788,6 +788,11 @@ class Plugin extends WPForms_Payment {
                     /* translators: 1: Amount, 2: Currency */
                     esc_html__( 'Invoice amount cannot be less than %1$s %2$s', 'coinsnap-for-wpforms' ), $checkInvoice['min_value'], strtoupper( $currency ));
                 }
+                elseif(in_array($checkInvoice['error'], array('ratesLoadingError','ratesListError','currenciesError'), true)){
+                    // Internal codes of the exchange rates call (BTCPay only): logged, never shown to a visitor.
+                    $this->log_errors( 'Exchange rates could not be loaded: ' . $checkInvoice['error'] );
+                    $errorMessage = esc_html__( 'Bitcoin payments are not available at the moment. Please try again later.', 'coinsnap-for-wpforms' );
+                }
                 else {
                     $errorMessage = $checkInvoice['error'];
                 }
