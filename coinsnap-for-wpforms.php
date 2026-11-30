@@ -53,9 +53,36 @@ function coinsnap_wpforms_pro_active(): bool {
 
 // Without WPForms Pro only the admin notice is registered; the plugin stays active and loads once Pro is active.
 function wpforms_check_dependency(){
-    if (!coinsnap_wpforms_pro_active()) {
-        add_action('admin_notices', 'wpforms_dependency_notice');
+    if (coinsnap_wpforms_pro_active()) {
+        return;
     }
+    // WPForms Lite is active. WPForms' own screens hide other plugins' admin notices, so the notice goes through
+    // WPForms' notice API (shown there too, and each user can dismiss it), and into the form builder's Payments panel.
+    if (function_exists('wpforms') && class_exists('\\WPForms\\Admin\\Notice')) {
+        add_action('admin_init', 'coinsnap_wpforms_lite_notice');
+        add_action('wpforms_payments_panel_content', 'coinsnap_wpforms_builder_notice', 1);
+        return;
+    }
+    add_action('admin_notices', 'wpforms_dependency_notice');
+}
+
+function coinsnap_wpforms_lite_message(): string {
+    return __('Bitcoin payment for WPForms needs the paid version of WPForms (WPForms Pro). WPForms Lite is not supported: it does not include the payments API this plugin uses, so Coinsnap is not offered as a payment method. Install and activate WPForms Pro to accept Bitcoin payments.', 'coinsnap-for-wpforms');
+}
+
+function coinsnap_wpforms_lite_notice(){
+    if (!current_user_can('activate_plugins')) {
+        return;
+    }
+    \WPForms\Admin\Notice::error(
+        esc_html(coinsnap_wpforms_lite_message()),
+        ['dismiss' => \WPForms\Admin\Notice::DISMISS_USER, 'slug' => 'coinsnap_requires_wpforms_pro']
+    );
+}
+
+// The form builder shows no admin notices: say it where the merchant looks for the payment method.
+function coinsnap_wpforms_builder_notice(){
+    echo '<div class="wpforms-alert wpforms-alert-warning" id="coinsnap-wpforms-requires-pro">' . esc_html(coinsnap_wpforms_lite_message()) . '</div>';
 }
 
 function wpforms_dependency_notice(){?>

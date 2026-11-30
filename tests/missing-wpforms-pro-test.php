@@ -11,7 +11,7 @@ $scenario = $argv[1] ?? '';
 
 if ($scenario === '') {
     $fail = 0;
-    foreach (['lite', 'none', 'pro'] as $s) {
+    foreach (['lite', 'lite-notices', 'none', 'pro'] as $s) {
         $out = [];
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' ' . $s . ' 2>&1', $out, $code);
         echo implode("\n", $out) . "\n";
@@ -47,6 +47,14 @@ $GLOBALS['deactivated'] = false;
 if ($scenario !== 'none') {
     class T_WPForms { public function is_pro() { return $GLOBALS['scenario'] === 'pro'; } }
     function wpforms() { return new T_WPForms(); }
+}
+if ($scenario === 'lite-notices') {
+    // WPForms Lite as it really is: it has WPForms' own notice API, which also shows on WPForms' screens.
+    eval('namespace WPForms\\Admin; class Notice { const DISMISS_USER = 2; public static function error($message, $args = []) { $GLOBALS["wpforms_notices"][] = [$message, $args]; } }');
+    $GLOBALS['wpforms_notices'] = [];
+    function current_user_can($c) { return true; }
+    function __($s, $d = null) { return $s; }
+    function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 }
 if ($scenario === 'pro') {
     // WPForms Pro's payment API, as far as the gateway's construction needs it.
@@ -91,6 +99,20 @@ $gatewayHooks = array_filter($GLOBALS['hooks'], function ($h) {
 if ($scenario === 'pro') {
     ok($plugin && count($gatewayHooks) >= 4, 'gateway and webhook hooks are registered with WPForms Pro');
     ok(count(array_filter($noticeHooks, function ($h) { return !is_array($h[1]); })) === 0, 'no "requires WPForms Pro" notice with WPForms Pro');
+} elseif ($scenario === 'lite-notices') {
+    ok(!$plugin && count($gatewayHooks) === 0, 'the gateway is not loaded with WPForms Lite');
+    ok(count($noticeHooks) === 0, 'no plain admin notice (WPForms hides those on its own screens)');
+    $notices = $GLOBALS['wpforms_notices'];
+    ok(count($notices) === 1, 'one notice goes through WPForms\' notice API, which also shows on the WPForms screens');
+    $text = (string) ($notices[0][0] ?? '');
+    ok(strpos($text, 'WPForms Pro') !== false && strpos($text, 'WPForms Lite is not supported') !== false && strpos($text, 'paid version') !== false, 'it says payments need the paid WPForms Pro and that Lite is not supported');
+    ok(($notices[0][1]['dismiss'] ?? null) === 2 && ($notices[0][1]['slug'] ?? '') === 'coinsnap_requires_wpforms_pro', 'each user can dismiss it');
+    $panel = array_values(array_filter($GLOBALS['hooks'], function ($h) { return $h[0] === 'wpforms_payments_panel_content'; }));
+    ob_start();
+    if (count($panel) === 1) { call_user_func($panel[0][1]); }
+    $html = ob_get_clean();
+    ok(strpos($html, 'wpforms-alert') !== false && strpos($html, 'WPForms Lite is not supported') !== false, 'the form builder\'s Payments panel shows the same message');
+    ok(!$GLOBALS['deactivated'], 'the plugin stays active, so it works once WPForms Pro is activated');
 } else {
     ok(!$plugin, 'the gateway class is not loaded without WPForms Pro');
     ok(count($gatewayHooks) === 0, 'no gateway, webhook or rewrite hooks without WPForms Pro');

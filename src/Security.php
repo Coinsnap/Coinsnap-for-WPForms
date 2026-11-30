@@ -116,6 +116,50 @@ class Security {
     }
 
     /* ---------------------------------------------------------------------
+     * Why the API refused a request. For the log and for wp-admin only, never for a visitor.
+     * ------------------------------------------------------------------- */
+
+    /** Why register_webhook() last failed (plain text, escape on output); '' if unknown. */
+    private static $webhook_error = '';
+
+    public static function webhook_error(): string {
+        return self::$webhook_error;
+    }
+
+    /** HTTP status of the API's answer, or 0 when the server gave none (not reachable, timeout). */
+    public static function api_status(\Throwable $e): int {
+        return ($e instanceof \Coinsnap\Exception\RequestException) ? (int) $e->getCode() : 0;
+    }
+
+    /** The API's own "message" as plain text of at most 200 characters, or ''. Nothing else of the answer is used. */
+    public static function api_reason(\Throwable $e): string {
+        if (!($e instanceof \Coinsnap\Exception\RequestException) || !method_exists($e, 'getResponseBody')) {
+            return '';
+        }
+        $answer = json_decode(html_entity_decode((string) $e->getResponseBody(), ENT_QUOTES, 'UTF-8'), true);
+        if (!is_array($answer)) {
+            return '';
+        }
+        // Coinsnap: {"message": ...} or {"errors":[{"message": ...}]}; BTCPay: {"message": ...} or [{"message": ...}].
+        $reason = $answer['message'] ?? ($answer['errors'][0]['message'] ?? ($answer[0]['message'] ?? ($answer['error'] ?? '')));
+        if (!is_string($reason)) {
+            return '';
+        }
+        $reason = trim((string) preg_replace('/\s+/', ' ', wp_strip_all_tags($reason)));
+        if (function_exists('mb_substr')) {
+            return mb_strlen($reason, 'UTF-8') > 200 ? mb_substr($reason, 0, 200, 'UTF-8') : $reason;
+        }
+        return substr($reason, 0, 200);
+    }
+
+    /** Log line for a refused API call: what was tried, the HTTP status and the API's reason. No keys, secrets, IDs or bodies. */
+    public static function log_api_error(string $action, \Throwable $e): void {
+        $reason = self::api_reason($e);
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        error_log(sprintf('[coinsnap-for-wpforms] API %s failed status=%d reason=%s error=%s', $action, self::api_status($e), $reason !== '' ? $reason : '-', get_class($e)));
+    }
+
+    /* ---------------------------------------------------------------------
      * Webhook registration, on the server only (1, 6.3, 6.5)
      * ------------------------------------------------------------------- */
 
@@ -124,6 +168,7 @@ class Security {
      * Callers check capability and nonce first, or only call it when no secret is stored yet.
      */
     public static function register_webhook(array $cfg): bool {
+        self::$webhook_error = '';
         if (!self::is_configured($cfg)) {
             return false;
         }
@@ -152,6 +197,14 @@ class Security {
             }
         } catch (\Throwable $e) {
             self::log('info', 'webhook register failed');
+            self::log_api_error('webhook registration', $e);
+            $status = self::api_status($e);
+            $reason = self::api_reason($e);
+            if ($reason !== '') {
+                self::$webhook_error = $reason . ' (HTTP ' . $status . ')';
+            } else {
+                self::$webhook_error = ($status > 0) ? 'HTTP ' . $status : __('the payment server could not be reached', 'coinsnap-for-wpforms');
+            }
             return false;
         }
 

@@ -6,6 +6,7 @@
 if (PHP_SAPI !== 'cli') { exit; }
 define('ABSPATH', '/');
 define('COINSNAP_SERVER_URL', 'https://app.coinsnap.io');
+define('DAY_IN_SECONDS', 86400);
 $GLOBALS['t_options'] = [];
 $GLOBALS['t_webhooks'] = [];
 $GLOBALS['t_list'] = null;
@@ -20,6 +21,8 @@ function update_option($k, $v, $a = null) { $GLOBALS['t_options'][$k] = $v; retu
 function delete_option($k) { unset($GLOBALS['t_options'][$k]); return true; }
 function wp_json_encode($v, $f = 0) { return json_encode($v, $f); }
 function is_wp_error($v) { return false; }
+function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }
+function __($s, $d = null) { return $s; }
 function wp_parse_url($u, $c = -1) { return parse_url($u, $c); }
 class T_Headers { public function getAll() { return []; } }
 function wp_remote_retrieve_headers($r) { return new T_Headers(); }
