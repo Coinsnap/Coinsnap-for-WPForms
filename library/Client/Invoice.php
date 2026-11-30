@@ -39,11 +39,17 @@ class Invoice extends AbstractClient{
         ];
         $method = 'GET';
         $code = 1000;
+        $tries = 0;
         
-        while($code > 399){
+        // A few tries only: this runs during a visitor's form submission, so it must not loop forever.
+        while($code > 399 && $tries < 3){
             if($code !== 1000){ sleep(2); }
             $response = $this->getHttpClient()->request($method, $url, $headers);
             $code = (int)$response->getStatus();
+            $tries++;
+        }
+        if($code > 399){
+            return array('result' => false, 'error' => 'ratesLoadingError');
         }
         
         $body = json_decode($response->getBody(), true, 512, JSON_THROW_ON_ERROR);        
@@ -62,6 +68,10 @@ class Invoice extends AbstractClient{
     
     public function checkPaymentData($amount,$currency,$provider = 'coinsnap',$mode = 'invoice'): array {
         
+        // Coinsnap converts the amount itself, so its check needs no exchange rates:
+        // a rates service that is down or rate-limited must not block Coinsnap payments.
+        $rate = null;
+        if($provider !== 'coinsnap'){
         if(defined('COINSNAP_CURRENCY_RATES')){
             $btcPayCurrencies = COINSNAP_CURRENCY_RATES;
         }
@@ -79,6 +89,7 @@ class Invoice extends AbstractClient{
             }
             
             $rate = 1/$btcPayCurrencies['data'][strtolower($currency)]['value'];
+        }
                 
         
         if($provider === 'bitcoin' || $provider === 'lightning'){
