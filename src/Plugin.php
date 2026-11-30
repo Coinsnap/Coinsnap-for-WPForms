@@ -161,7 +161,8 @@ class Plugin extends WPForms_Payment {
         if ( Security::register_webhook( $cfg ) ) {
             $notice->addNotice( 'success', __( 'Webhook connected with a new secret.', 'coinsnap-for-wpforms' ) );
         } else {
-            $notice->addNotice( 'error', __( 'Could not connect the webhook. Please check the store settings.', 'coinsnap-for-wpforms' ) );
+            // The notice is escaped when it is printed.
+            $notice->addNotice( 'error', __( 'Could not connect the webhook. Please check the store settings.', 'coinsnap-for-wpforms' ) . ( Security::webhook_error() !== '' ? ' ' . Security::webhook_error() : '' ) );
         }
         wp_safe_redirect( admin_url( 'admin.php?page=wpforms-builder&view=payments&form_id=' . $form_id . '&section=coinsnap' ) );
         exit();
@@ -209,6 +210,8 @@ class Plugin extends WPForms_Payment {
         }
         $form = wpforms()->obj( 'form' )->get( $form_id, [ 'content_only' => true ] );
         $this->form_data = is_array( $form ) ? $form : [];
+        // The form is the one this request was checked for, whatever the saved form content says (it can lack an ID).
+        $this->form_data['id'] = $form_id;
         $this->payment_settings = is_array( $this->form_data['payments'][ $this->slug ] ?? null ) ? $this->form_data['payments'][ $this->slug ] : [];
         return $form_id;
     }
@@ -286,16 +289,44 @@ class Plugin extends WPForms_Payment {
                 // Only a webhook that is definitely missing is created again; an API error changes nothing.
                 $webhook = ($webhookStatus === 'missing') && Security::register_webhook($cfg);
                 $response['result'] = $webhook;
-                $response['message'] = $webhook ? $_message_connected.' ('.$connectionData.')' : $_message_disconnected.' (Webhook)';
+                // The API's reason for refusing the webhook, e.g. "Webhook URL must be a valid HTTPS URL."
+                $response['message'] = $webhook ? $_message_connected.' ('.$connectionData.')' : $_message_disconnected.' (Webhook'.(Security::webhook_error() !== '' ? ': '.esc_html(Security::webhook_error()) : '').')';
             }
             catch (\Throwable $e) {
-                // Never the exception text: it can name the store or echo the API's answer.
-                $response['message'] = __('WP Forms: API connection is not established', 'coinsnap-for-wpforms');
+                // Never the exception text (it can name the store): only the HTTP status and the API's own message.
+                Security::log_api_error('connection check', $e);
+                $response['message'] = __('WP Forms: API connection is not established', 'coinsnap-for-wpforms').': '.esc_html(self::connectionProblem($e));
             }
 
             $this->sendJsonResponse($response);
         }
         $this->sendJsonResponse(['result' => false, 'message' => __('WP Forms: Payment gateway is disconnected', 'coinsnap-for-wpforms')]);
+    }
+
+    // Why the payment server could not be asked, for the admin's status line only. Visitors never get this.
+    private static function connectionProblem(\Throwable $e): string {
+        $status = Security::api_status($e);
+        $reason = Security::api_reason($e);
+        if ($status === 401 || $status === 403) {
+            $problem = __('the API key or the Store ID was refused. Check both in the settings', 'coinsnap-for-wpforms');
+        }
+        elseif ($status === 400 || $status === 404) {
+            $problem = __('the store was not found. Check the Store ID', 'coinsnap-for-wpforms');
+        }
+        elseif ($status === 429) {
+            $problem = __('too many requests. Please try again in a minute', 'coinsnap-for-wpforms');
+        }
+        elseif ($e instanceof \Coinsnap\Exception\ConnectException) {
+            return __('the payment server could not be reached. Check the server URL and that this site can make outgoing HTTPS requests', 'coinsnap-for-wpforms');
+        }
+        elseif ($status === 0) {
+            // Not an answer of the payment server: an error on this site. The log names it.
+            return __('an unexpected error occurred on this site. See the PHP error log', 'coinsnap-for-wpforms');
+        }
+        else {
+            $problem = __('the payment server answered with an error', 'coinsnap-for-wpforms');
+        }
+        return $problem.' (HTTP '.$status.($reason !== '' ? ': '.$reason : '').')';
     }
 
     private function sendJsonResponse(array $response): void {
@@ -977,6 +1008,7 @@ class Plugin extends WPForms_Payment {
             exit();
         }
         catch (\Throwable $e){
+            Security::log_api_error('invoice creation', $e);
             $this->log_errors( esc_html__( 'Coinsnap invoice could not be created', 'coinsnap-for-wpforms' ) );
             return false;
         }
