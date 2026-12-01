@@ -39,9 +39,7 @@ Coinsnap for WPForms requires:
 - PHP **7.4 or newer**
 - A Coinsnap merchant account or your own BTCPay Server
 
-The current public WordPress.org release is **1.5.3** and is tested up to **WordPress 7.0.7**.
-
-> **Developer note:** the current GitHub `main` branch still identifies the plugin as version **1.5.2**, tested with WordPress 6.9 and WPForms 1.10.0.2. The repository code metadata and public WordPress.org release should be synchronized separately.
+The current public WordPress.org release is **1.5.4** and is tested up to **WordPress 7.0.7**.
 
 ## Typical use cases
 
@@ -205,6 +203,21 @@ Depending on the merchant setup and supported partner integrations, Bitcoin paym
 Coinsnap charges a 1% transaction fee.
 
 ## Changelog
+
+### 1.5.4 — 2026-12-01
+- A payment is now marked as completed only after Coinsnap or BTCPay Server confirms the invoice the plugin created for that entry, with the expected amount and currency, and only once. An expired or processing invoice no longer changes a paid or manually set payment status.
+- Webhooks are accepted only with a valid, time-limited signature and a secret created by the plugin for each form. The form builder shows the webhook status with a "Connect webhook" / "Create new secret" button.
+- BTCPay Server setup wizard: the connection can be completed only by the administrator who started it, only the four permissions the plugin needs are requested, and only an API key limited to one store is accepted. A pasted BTCPay API key is checked before it is saved.
+- API keys are no longer displayed in the form builder (only the last four characters as a hint). Leave the field empty to keep the saved key.
+- The connection check is available only to users who are allowed to edit the form.
+- Admin notices are stored in a safer format.
+- Fixed: BTCPay Server payments failed on PHP 7.4.
+- Fixed: with WPForms Lite (without WPForms Pro) the whole site stopped with a fatal error. The plugin now shows a notice that WPForms Pro is required and starts working as soon as Pro is activated.
+- Fixed: a new Coinsnap store without webhooks could not be connected ("Coinsnap server is disconnected (Webhook)"), and the form's webhook was never created.
+- The connection status in the form builder now says why the connection or the webhook failed (API key or store refused, store not found, too many requests, server not reachable) and shows the payment server's reason for a refused webhook. The reasons are also written to the log.
+- Coinsnap payments no longer fail or hang when the CoinGecko exchange rate service is not available.
+- Invoices now carry the entry ID, the payment link, the form, payment items, coupon, the buyer's contact details and address and the other submitted fields, so a payment can be matched to its entry in Coinsnap or BTCPay Server. Uploaded files, passwords, card, captcha and hidden fields are never sent.
+- After updating: each form's webhook must be connected once with a new secret. This happens automatically when you open the form's payment settings in the form builder or with the form's first submission; you can also click "Connect webhook" there. Payments started before the update are accepted for 24 hours.
 
 ### 1.5.3 — 2026-05-23
 - Compatibility with WordPress 7.0 tested.
