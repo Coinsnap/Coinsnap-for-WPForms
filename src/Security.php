@@ -398,6 +398,7 @@ class Security {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery
         $r = $wpdb->query($wpdb->prepare(
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the table name is $wpdb->prefix plus a class constant; %i needs WordPress 6.2.
             'INSERT IGNORE INTO ' . self::table() . ' (invoice_id, payment_id, entry_id, form_id, provider, amount, currency, created_at) VALUES (%s, %d, %d, %d, %s, %s, %s, %s)',
             $invoiceId, $paymentId, $entryId, $formId, $provider, $amount, strtoupper($currency), current_time('mysql', true)
         ));
@@ -406,7 +407,7 @@ class Security {
 
     public static function get_record(string $invoiceId): ?array {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- the table name is $wpdb->prefix plus a class constant; %i needs WordPress 6.2.
         $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . ' WHERE invoice_id = %s', $invoiceId), ARRAY_A);
         return is_array($row) ? $row : null;
     }
@@ -416,6 +417,7 @@ class Security {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery
         $r = $wpdb->query($wpdb->prepare(
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the table name is $wpdb->prefix plus a class constant; %i needs WordPress 6.2.
             'UPDATE ' . self::table() . ' SET paid_at = %s WHERE invoice_id = %s AND paid_at IS NULL',
             current_time('mysql', true), $invoiceId
         ));
@@ -425,13 +427,13 @@ class Security {
     /** Releases a claim when updating the payment failed, so a retry can complete it. */
     public static function unmark_paid(string $invoiceId): void {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- the table name is $wpdb->prefix plus a class constant; %i needs WordPress 6.2.
         $wpdb->query($wpdb->prepare('UPDATE ' . self::table() . ' SET paid_at = NULL WHERE invoice_id = %s', $invoiceId));
     }
 
     public static function payment_has_paid_invoice(int $paymentId): bool {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- the table name is $wpdb->prefix plus a class constant; %i needs WordPress 6.2.
         return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . self::table() . ' WHERE payment_id = %d AND paid_at IS NOT NULL LIMIT 1', $paymentId));
     }
 
