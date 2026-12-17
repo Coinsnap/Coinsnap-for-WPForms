@@ -174,9 +174,9 @@ class Plugin extends WPForms_Payment {
         
     public function enqueueAdminScripts(): void {
         // Register the CSS file
-	wp_register_style( 'coinsnap-admin-styles', COINSNAP_WPFORMS_URL . 'assets/css/coinsnap-style.css', array(), COINSNAP_WPFORMS_VERSION );
+	wp_register_style( 'coinsnapwpforms-admin-styles', COINSNAP_WPFORMS_URL . 'assets/css/coinsnap-style.css', array(), COINSNAP_WPFORMS_VERSION );
 	// Enqueue the CSS file
-	wp_enqueue_style( 'coinsnap-admin-styles' );
+	wp_enqueue_style( 'coinsnapwpforms-admin-styles' );
 
         // The AJAX nonce goes only to the form builder, for users who may edit this form.
         $form_id = absint( filter_input(INPUT_GET,'form_id',FILTER_VALIDATE_INT) );
@@ -185,11 +185,11 @@ class Plugin extends WPForms_Payment {
         }
         
         if('payments' === filter_input(INPUT_GET,'view',FILTER_SANITIZE_FULL_SPECIAL_CHARS) && 'coinsnap' === filter_input(INPUT_GET,'section',FILTER_SANITIZE_FULL_SPECIAL_CHARS)){
-            wp_enqueue_script('coinsnap-admin-fields',COINSNAP_WPFORMS_URL . 'assets/js/adminFields.js',[ 'jquery' ],COINSNAP_WPFORMS_VERSION,true);
+            wp_enqueue_script('coinsnapwpforms-admin-fields',COINSNAP_WPFORMS_URL . 'assets/js/adminFields.js',[ 'jquery' ],COINSNAP_WPFORMS_VERSION,true);
         }
         
-        wp_enqueue_script('coinsnap-connection-check',COINSNAP_WPFORMS_URL . 'assets/js/connectionCheck.js',[ 'jquery' ],COINSNAP_WPFORMS_VERSION,true);
-        wp_localize_script('coinsnap-connection-check', 'coinsnap_ajax', array(
+        wp_enqueue_script('coinsnapwpforms-connection-check',COINSNAP_WPFORMS_URL . 'assets/js/connectionCheck.js',[ 'jquery' ],COINSNAP_WPFORMS_VERSION,true);
+        wp_localize_script('coinsnapwpforms-connection-check', 'coinsnapwpforms_ajax', array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce'  => wp_create_nonce( 'coinsnap-ajax-nonce' ),
             'form_id' => $form_id

@@ -7,11 +7,11 @@ jQuery(function ($) {
         });
         
         setTimeout(function(){
-            let ajaxurl = coinsnap_ajax.ajax_url;
+            let ajaxurl = coinsnapwpforms_ajax.ajax_url;
             let data = {
                 action: 'coinsnap_connection_notices',
-                form_id: coinsnap_ajax.form_id,
-                _wpnonce: coinsnap_ajax.nonce
+                form_id: coinsnapwpforms_ajax.form_id,
+                _wpnonce: coinsnapwpforms_ajax.nonce
             };
 
             jQuery.post( ajaxurl, data, function( response ){
@@ -33,11 +33,11 @@ jQuery(function ($) {
     
     if(connectionCheckElement !== ''){
     
-        let ajaxurl = coinsnap_ajax['ajax_url'];
+        let ajaxurl = coinsnapwpforms_ajax['ajax_url'];
         let data = {
             action: 'coinsnapwpforms_connection_handler',
-            form_id: coinsnap_ajax['form_id'],
-            _wpnonce: coinsnap_ajax['nonce']
+            form_id: coinsnapwpforms_ajax['form_id'],
+            _wpnonce: coinsnapwpforms_ajax['nonce']
         };
 
         jQuery.post( ajaxurl, data, function( response ){
