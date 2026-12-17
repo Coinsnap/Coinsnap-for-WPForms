@@ -937,6 +937,7 @@ class Plugin extends WPForms_Payment {
             'page_url'   => (string) wp_get_referer(),
             'post_id'    => (int) ( $entry['post_id'] ?? 0 ),
             'version'    => COINSNAP_WPFORMS_VERSION,
+            'wp_version' => get_bloginfo('version'),
             'language'   => function_exists( 'determine_locale' ) ? determine_locale() : get_locale(),
             'fields'     => is_array( $fields ) ? $fields : [],
         ]);
