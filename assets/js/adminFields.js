@@ -43,12 +43,12 @@ jQuery(document).ready(function ($) {
 	if (isValidUrl(host)) {
             let data = {
                 'action': 'btcpay_server_apiurl_handler',
-                'form_id': coinsnap_ajax.form_id,
+                'form_id': coinsnapwpforms_ajax.form_id,
                 'host': host,
-                'apiNonce': coinsnap_ajax.nonce
+                'apiNonce': coinsnapwpforms_ajax.nonce
             };
             
-            $.post(coinsnap_ajax.ajax_url, data, function(response) {
+            $.post(coinsnapwpforms_ajax.ajax_url, data, function(response) {
                 if (response.data.url) {
                     window.location = response.data.url;
 		}

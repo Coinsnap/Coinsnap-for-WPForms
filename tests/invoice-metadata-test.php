@@ -29,6 +29,7 @@ function add_query_arg($a, $u) { return $u; }
 function admin_url($p) { return 'https://shop.test/wp-admin/' . $p; }
 function wp_get_referer() { return 'https://shop.test/book/'; }
 function determine_locale() { return 'de_DE'; }
+function get_bloginfo($k) { return '7.2'; }
 function current_time($t, $gmt = false) { return '2026-11-19 10:00:00'; }
 function wpforms_get_currency() { return 'EUR'; }
 function wpforms_log(...$a) {}
@@ -111,7 +112,7 @@ foreach (['coinsnap', 'btcpay'] as $provider) {
     $expected = [
         'orderId' => '42', 'orderNumber' => '42', 'entryId' => '42', 'paymentId' => '77',
         'orderUrl' => 'https://shop.test/wp-admin/admin.php?page=wpforms-payments&view=payment&payment_id=77',
-        'formId' => '3', 'formTitle' => 'Workshop booking', 'itemDesc' => 'Workshop booking', 'platform' => 'wpforms',
+        'formId' => '3', 'formTitle' => 'Workshop booking', 'itemDesc' => 'Workshop booking', 'platform' => 'wpforms', 'plugin' => 'coinsnap-for-wpforms', 'wpVersion' => '7.2',
         'pluginVersion' => '9.9.9', 'pageUrl' => 'https://shop.test/book/', 'postId' => '12', 'language' => 'de_DE', 'couponCodes' => 'SAVE5',
         'customerName' => 'Ana Buyer', 'buyerName' => 'Ana Buyer', 'buyerEmail' => 'ana@example.com', 'buyerPhone' => '+381 11 123',
         'buyerAddress1' => 'Main St 1', 'buyerAddress2' => 'Apt 2', 'buyerCity' => 'Belgrade', 'buyerState' => 'Central',
