@@ -9,7 +9,6 @@
  * Text Domain:     coinsnap-for-wpforms
  * Domain Path:     /languages
  * Requires PHP:    7.4
- * Tested up to:    7.0
  * Requires at least: 5.5
  * WPForms tested up to: 1.9.9.4
  * License:         GPL2
