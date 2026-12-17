@@ -35,7 +35,7 @@ jQuery(function ($) {
     
         let ajaxurl = coinsnap_ajax['ajax_url'];
         let data = {
-            action: 'coinsnap_connection_handler',
+            action: 'coinsnapwpforms_connection_handler',
             form_id: coinsnap_ajax['form_id'],
             _wpnonce: coinsnap_ajax['nonce']
         };
